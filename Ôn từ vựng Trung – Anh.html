@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ôn từ vựng Trung – Anh</title>
+<meta name="claude:search" content="Trang ôn từ vựng tiếng Trung và tiếng Anh. Người dùng thêm từ mỗi ngày rồi luyện bằng flashcard, nối từ với nghĩa, gõ chữ Hán và trắc nghiệm. Chữ lớn hiện trong khung như vở tập viết.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0ff;--card:#fff;--ink:#35346b;--mute:#66659a;--line:#cfd3fa;--seal:#b0447f;--ok:#1f7a68;--blue:#cfe6ff;--lilac:#e6d9ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1a33;--card:#272650;--ink:#eceaff;--mute:#b5b2dc;--line:#46447c;--seal:#ff9ac8;--ok:#78d8bf;--blue:#263f66;--lilac:#43336b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1a33;--card:#272650;--ink:#eceaff;--mute:#b5b2dc;--line:#46447c;--seal:#ff9ac8;--ok:#78d8bf;--blue:#263f66;--lilac:#43336b}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:0 0 4px}
+button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px}
+button{cursor:pointer}button[aria-pressed=true],.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,textarea{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.mute{color:var(--mute);font-size:.9rem}
+.big{display:grid;place-content:center;text-align:center;min-height:230px;width:100%;padding:16px;border:2px solid var(--seal);border-radius:4px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,var(--card)}
+.big b{font:600 clamp(2rem,11vw,4rem)/1.3 "Noto Serif SC",serif;overflow-wrap:anywhere;background:var(--card);padding:0 8px}
+.big span{background:var(--card)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ok{border-color:var(--ok)!important;color:var(--ok)}.no{border-color:var(--seal)!important;color:var(--seal)}
+li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}ul{list-style:none;padding:0}
+body{background:linear-gradient(160deg,var(--blue),var(--bg) 45%,var(--lilac)) fixed,var(--bg)}
+h1{text-align:center}#status{text-align:center}button{border-radius:999px;border-width:2px}input,textarea{border-radius:16px;border-width:2px}
+#langs button{background:var(--blue)}#tabs button{background:var(--lilac)}#langs button[aria-pressed=true],#tabs button[aria-pressed=true],.main{background:var(--ink);color:var(--bg)}
+.big{position:relative;border:6px double var(--line);border-radius:28px}.big::before,.big::after{position:absolute;font-size:2rem}.big::before{content:"🌸";top:8px;left:12px}.big::after{content:"🐰";bottom:8px;right:12px}
+.grid button{border-radius:18px}
+#stats{background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:10px 14px;margin:10px 0}
+progress{width:100%;height:12px;accent-color:#8f7ae5}
+</style></head><body><main>
+<h1>🐣 Ôn từ vựng mỗi ngày ✨</h1>
+<p style="text-align:center;margin:4px 0 8px;font-weight:600;color:var(--seal)">Xin chào th.qiuhe! Chăm chỉ lên, ZUEL đang chờ bạn 💜</p>
+<div class="mute" id="status">Đang tải từ của bạn…</div>
+<div class="row" id="langs"></div><div id="stats"></div><div class="row" id="tabs"></div>
+<section id="view"></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),V=$('#view'),KEY='vocab-v1';
+let streak=0,best=0,note='',words=[],col=null,ready=false,lang='zh',tab='add',q=null,draft='';
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,className:c});
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const list=()=>words.filter(w=>w.lang===lang);
+// Từ sai nhiều hơn được hỏi trước
+const pick=n=>shuffle(list()).sort((a,b)=>(b.miss||0)-(a.miss||0)+(Math.random()-.5)*3).slice(0,n);
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(words))}catch(e){}};
+const fail=()=>$('#status').textContent='Chưa lưu được thay đổi vừa rồi. Hãy thử lại.';
+let chain=Promise.resolve(),pending=0;
+function queue(job){pending++;chain=chain.then(job).catch(()=>new Promise(r=>setTimeout(r,2000)).then(job)).then(()=>{if(!--pending)$('#status').textContent='Đã lưu vào tài khoản của bạn.';else $('#status').textContent='Đang lưu, còn '+pending+' thay đổi…'}).catch(()=>{pending--;fail()})}
+function save(w){const i=words.findIndex(x=>x.id===w.id);i<0?words.push(w):words[i]=w;col?queue(()=>col.doc(w.id).set(w)):local()}
+function remove(w){words=words.filter(x=>x.id!==w.id);col?queue(()=>col.doc(w.id).delete()):local();render()}
+function mark(w,ok){const c=words.find(x=>x.id===w.id);if(c){save({...c,ok:ok?(c.ok||0)+1:0,miss:Math.max(0,(c.miss||0)+(ok?-1:1))});stats()}}
+// Đã thuộc: đúng ít nhất 2 lần liên tiếp và không còn lỗi chưa gỡ
+function stats(){const a=list(),n=a.filter(w=>w.ok>=2&&!w.miss).length,pc=a.length?Math.round(n*100/a.length):0;
+$('#stats').replaceChildren(el('div',{textContent:`📚 Đã thuộc ${n}/${a.length} từ (${pc}%) · Cần làm lại: ${a.filter(w=>w.miss>0).length}`}),el('progress',{max:100,value:pc,ariaLabel:'Phần trăm từ đã thuộc'}))}
+try{best=+localStorage.getItem('vocab-best')||0}catch(e){}
+const SAMPLE={zh:['维护|wéihù|giữ gìn, bảo vệ','遗产|yíchǎn|di sản','弘扬|hóngyáng|phát huy','局势|júshì|cục diện','渊源|yuānyuán|nguồn gốc','陶冶|táoyě|hun đúc'],en:['heritage||di sản','preserve||bảo tồn','significant||đáng kể','achieve||đạt được','policy||chính sách','approach||cách tiếp cận']};
+// Nhận dấu |, tab (dán từ bảng) hoặc khoảng trắng (chữ Hán pinyin nghĩa)
+function parseLine(line){const s=line.trim();
+if(/^(Trang\s*\d|Hán tự|STT\b)/i.test(s))return null;
+let p;if(/[|｜\t]/.test(s))p=s.split(/[|｜\t]+/).map(x=>x.trim()).filter(Boolean);
+else{const m=s.match(/^(\p{Script=Han}+)\s+(\S+)\s+(.+)$/u);p=m?m.slice(1):[s]}
+if(p.length>2&&/^\d+$/.test(p[0]))p=p.slice(1);
+return p}
+// Ghép lại khi mỗi ô bị tách thành một dòng
+function joinCells(text){const a=text.split(/[\r\n\u2028]+/).map(x=>x.trim()).filter(x=>x&&!/^(\d+|Pinyin|Nghĩa tiếng Việt)$/i.test(x)&&parseLine(x)),out=[];
+for(let i=0;i<a.length;i++){if(/^\p{Script=Han}+$/u.test(a[i])&&i+2<a.length&&!/\p{Script=Han}/u.test(a[i+1]+a[i+2])){out.push(a.slice(i,i+3).join('\t'));i+=2}else out.push(a[i])}return out}
+function addLines(text){let n=0,bad=[];for(const line of joinCells(text)){const p=parseLine(line);if(!p)continue;const term=p[0],mean=p.length>2?p.slice(2).join(', '):p[1],py=p.length>2?p[1]:'';if(!term||!mean){bad.push(line);continue}if(list().some(w=>w.term===term))continue;save({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),lang,term,py,mean,miss:0,day:new Date().toLocaleDateString('vi-VN')});n++}return{n,bad}}
+function chrome(){stats();const L=$('#langs'),T=$('#tabs');L.replaceChildren();T.replaceChildren();
+for(const[k,n]of[['zh','Tiếng Trung'],['en','Tiếng Anh']]){const b=btn(n+' ('+words.filter(w=>w.lang===k).length+')',()=>{lang=k;q=null;draft='';render()});b.ariaPressed=lang===k;L.append(b)}
+for(const[k,n]of[['add','Thêm từ'],['card','Flashcard'],['match','Nối từ'],['type',lang==='zh'?'Viết chữ Hán':'Viết từ'],['quiz','Trắc nghiệm'],['redo','Làm lại câu sai']]){const b=btn(n,()=>{tab=k;q=null;render()});b.ariaPressed=tab===k;T.append(b)}}
+function render(){chrome();V.replaceChildren();if(!ready)return;
+if(tab==='add')return addView();
+const need={card:1,type:1,match:2,quiz:4,redo:4}[tab];
+if(list().length<need)return V.append(el('p',{textContent:`Cần ít nhất ${need} từ để luyện phần này. Hãy vào “Thêm từ”.`}));
+({card,match,type,quiz,redo:quiz})[tab]()}
+function addView(){const t=el('textarea',{rows:5,value:draft,ariaLabel:'Danh sách từ mới',placeholder:lang==='zh'?'维护 | wéihù | giữ gìn, bảo vệ':'preserve | bảo tồn',oninput:()=>draft=t.value}),msg=el('p',{textContent:note});note='';
+V.append(el('p',{textContent:'Mỗi dòng một từ: '+(lang==='zh'?'chữ Hán | pinyin | nghĩa, hoặc dán thẳng từ bảng':'từ | nghĩa')+'.'}),t,el('div',{className:'row'},btn('Lưu từ',()=>{const r=addLines(t.value);draft=r.bad.join('\n');note=`Đã thêm ${r.n} từ.`+(r.bad.length?` Còn ${r.bad.length} dòng trong ô chưa đọc được.`:'');render()},'main'),list().length?'':btn('Thêm 6 từ mẫu',()=>{addLines(SAMPLE[lang].join('\n'));render()})),msg);
+const u=el('ul');for(const w of list().slice().sort((a,b)=>b.id.localeCompare(a.id))){let sure=false;const x=btn('Xóa',()=>{if(sure)remove(w);else{sure=true;x.textContent='Xóa thật?'}});u.append(el('li',{},el('span',{textContent:[w.term,w.py,w.mean].filter(Boolean).join('  –  ')+(w.day?' ('+w.day+')':'')}),x))}V.append(u)}
+function card(){if(!q||!q.deck.length)q={deck:pick(999),back:false};const w=q.deck[0];
+const face=el('button',{type:'button',className:'big',onclick:()=>{q.back=!q.back;render()}},el('b',{textContent:q.back?w.mean:w.term}),el('span',{textContent:q.back?w.py:'Bấm để lật'}));
+const go=ok=>{mark(w,ok);q.deck.shift();if(!ok)q.deck.push(w);q.back=false;render()};
+V.append(face,el('div',{className:'row'},btn('Chưa nhớ',()=>go(false)),btn('Đã nhớ',()=>go(true),'main')),el('div',{className:'mute',textContent:'Còn '+q.deck.length+' thẻ'}))}
+function match(){const set=pick(6);let a=null,done=0;const msg=el('p',{textContent:'Chọn một từ rồi chọn nghĩa của nó.'}),g=el('div',{className:'grid'});
+const L=set.map(w=>{const b=btn(w.term,()=>{L.forEach(x=>x.ariaPressed=false);b.ariaPressed=true;a={w,b};msg.textContent='Giờ chọn nghĩa.'});return b});
+const R=shuffle(set).map(w=>{const b=btn(w.mean,()=>{if(!a)return;const ok=a.w.id===w.id;mark(a.w,ok);a.b.ariaPressed=false;if(ok){for(const x of[a.b,b]){x.disabled=true;x.classList.add('ok')}msg.textContent='Đúng.';if(++done===set.length)msg.textContent='Nối xong cả bộ.'}else msg.textContent='Chưa đúng, thử lại.';a=null});return b});
+L.forEach((b,i)=>g.append(b,R[i]));V.append(msg,g,el('div',{className:'row'},btn('Bộ khác',render)))}
+function type(){const w=pick(1+Math.floor(Math.random()*3)).pop();const i=el('input',{ariaLabel:'Câu trả lời',placeholder:lang==='zh'?'Gõ chữ Hán':'Gõ từ tiếng Anh',autocomplete:'off'}),msg=el('p');let done=false;
+const check=()=>{if(done||!i.value.trim())return;done=true;const ok=i.value.trim().toLowerCase()===w.term.toLowerCase();mark(w,ok);msg.className=ok?'ok':'no';msg.textContent=ok?'Đúng.':'Sai. Đáp án: '+w.term+(w.py?' ('+w.py+')':'')};
+i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)done?render():check()};
+V.append(el('div',{className:'big'},el('span',{textContent:w.mean})),el('div',{className:'row'},i,btn('Kiểm tra',check,'main'),btn('Câu tiếp',render)),msg);i.focus()}
+function quiz(){const bad=list().filter(x=>x.miss>0);
+if(tab==='redo'&&!bad.length)return V.append(el('div',{className:'big'},el('span',{textContent:'🎉 Không còn câu sai nào!'})));
+const run=el('p',{textContent:`🔥 Chuỗi đúng: ${streak} · Kỷ lục: ${best}`});
+const w=tab==='redo'?shuffle(bad)[0]:pick(1+Math.floor(Math.random()*3)).pop(),rev=Math.random()<.5,key=rev?'term':'mean';
+const opts=shuffle([w,...shuffle(list().filter(x=>x.id!==w.id&&x[key]!==w[key])).slice(0,3)]),msg=el('p');let done=false;
+const bs=opts.map(o=>{const b=btn(o[key],()=>{if(done)return;done=true;const ok=o.id===w.id;mark(w,ok);streak=ok?streak+1:0;if(streak>best){best=streak;try{localStorage.setItem('vocab-best',best)}catch(e){}}run.textContent=`${ok?'🌟':'💜'} Chuỗi đúng: ${streak} · Kỷ lục: ${best}`;b.className=ok?'ok':'no';bs[opts.indexOf(w)].className='ok';msg.textContent=(ok?'Đúng. ':'Chưa đúng. ')+[w.term,w.py,w.mean].filter(Boolean).join(' – ')});return b});
+V.append(run,el('div',{className:'big'},el('b',{textContent:rev?w.mean:w.term})),el('div',{className:'row grid'},...bs),msg,btn('Câu tiếp',render,'main'))}
+function start(note){ready=true;$('#status').textContent=note;render()}
+function useLocal(){try{words=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}start('Từ được lưu trên trình duyệt của máy này.')}
+(async()=>{try{const db=window.claude&&await claude.use('db'),user=db&&await claude.use('user');const id=user&&await user.id();if(!id)return useLocal();
+const c=db.collection('data/users/'+id);
+c.onSnapshot(s=>{words=s.docs.map(d=>({...d.data()}));col=c;if(!ready)start('Từ được lưu vào tài khoản của bạn.');else if(tab==='add'&&document.activeElement.tagName!=='TEXTAREA')render();else chrome()},()=>{$('#status').textContent='Không tải được từ đã lưu. Hãy tải lại trang.'})}catch(e){useLocal()}})();
+chrome();
+</script></body></html>
